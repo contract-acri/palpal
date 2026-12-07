@@ -1,0 +1,24 @@
+name = "palpal"
+main = "src/index.js"
+compatibility_date = "2025-09-01"
+
+# Icons, manifest, service worker, CSS and JS are served straight from Cloudflare's edge.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+# The app lives on its own subdomain of acriindia.org.in (the zone must be in this Cloudflare account).
+routes = [
+  { pattern = "vlog.acriindia.org.in", custom_domain = true }
+]
+
+# Hourly nudges (minute 3 of every hour, UTC — each person's own time zone is applied in code).
+[triggers]
+crons = ["3 * * * *"]
+
+[vars]
+APP_URL = "https://vlog.acriindia.org.in"
+ADMIN_USER = "fenu"
+VAPID_SUBJECT = "mailto:palpal@journals.acriindia.org"
+
+# All settings live in src/config.js (secrets here would override them).
