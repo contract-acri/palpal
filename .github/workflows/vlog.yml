@@ -1,0 +1,54 @@
+name: PalPal daily vlogs
+
+on:
+  schedule:
+    - cron: '9 * * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Re-make a specific day (YYYY-MM-DD), optional'
+        required: false
+      user:
+        description: 'Only for fenu or manu (optional)'
+        required: false
+
+concurrency:
+  group: palpal-vlogs
+  cancel-in-progress: false
+
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Is there anything to make?
+        id: check
+        env:
+          FORCE_DATE: ${{ inputs.date }}
+        run: |
+          pip install -q requests
+          n=$(python compile/compile.py --count || echo 0)
+          echo "jobs=$n" >> "$GITHUB_OUTPUT"
+          echo "Vlogs waiting: $n"
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.jobs != '0'
+        with:
+          python-version: '3.12'
+
+      - name: Install ffmpeg, fonts and Chromium
+        if: steps.check.outputs.jobs != '0'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-color-emoji fonts-comfortaa || sudo apt-get install -y -qq ffmpeg fonts-noto-core fonts-noto-color-emoji
+          pip install -q -r compile/requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Make vlogs
+        if: steps.check.outputs.jobs != '0'
+        env:
+          FORCE_DATE: ${{ inputs.date }}
+          FORCE_USER: ${{ inputs.user }}
+        run: python compile/compile.py
